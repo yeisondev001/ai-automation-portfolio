@@ -115,10 +115,10 @@ body.cert-lock{overflow:hidden}
 .about-certs .cert-hint{display:block;margin:6px 0 2px;color:rgba(245,241,233,.66);font-size:13.5px}
 @media(max-width:700px){.about-certs .cert-open .cert-thumb{width:76px}}
 
-/* Vista previa al pasar el mouse: certificado ampliado y ligeramente inclinado, a un lado del panel (solo escritorio). */
-.cert-peek{position:fixed;z-index:30;overflow:hidden;border-radius:10px;background:#f4f1ea;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(232,201,138,.4);transform:translateY(-50%) rotate(2.2deg);pointer-events:none;animation:cert-peek-in .24s cubic-bezier(.2,.8,.2,1) both}
+/* Vista previa al pasar el mouse: el certificado se asoma sobre la tarjeta, ampliado y ligeramente torcido (solo escritorio). */
+.cert-peek{position:fixed;z-index:30;overflow:hidden;border-radius:12px;background:#f4f1ea;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(232,201,138,.4);transform:translateY(-50%) rotate(-3deg);pointer-events:none;animation:cert-peek-in .26s cubic-bezier(.2,.8,.2,1) both}
 .cert-peek img{display:block;width:100%;height:auto}
-@keyframes cert-peek-in{from{opacity:0;transform:translateY(-46%) rotate(0deg) scale(.95)}to{opacity:1;transform:translateY(-50%) rotate(2.2deg) scale(1)}}
+@keyframes cert-peek-in{from{opacity:0;transform:translateY(-34%) rotate(-1deg) scale(.82)}to{opacity:1;transform:translateY(-50%) rotate(-3deg) scale(1)}}
 @media(max-width:700px),(hover:none){.cert-peek{display:none}}
 @media(prefers-reduced-motion:reduce){.cert-peek{animation:none}}
 
