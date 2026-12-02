@@ -126,10 +126,34 @@ function Icon({ name }: { name: 'home' | 'folder' | 'user' | 'arrow' | 'mail' | 
 }
 
 // Cada tecnología del stack lleva su logo; las que no tienen uno libre (C#, SQL Server, pgvector y RAG) usan un trazo propio.
-function TechChip({ name }: { name: string }) {
+function TechChip({ name, hidden }: { name: string; hidden?: boolean }) {
   const logo = techLogos[name]
   const line = name === 'RAG' ? <><path d="M12 21H6.5A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3H13l5 5v3" /><path d="M13 3v5h5M8.5 9h2.5M8.5 13h3" /><circle cx="16.5" cy="16.5" r="3" /><path d="m18.7 18.7 2.3 2.3" /></> : name === 'C#' ? <><path d="M12 2.5 20.5 7.25v9.5L12 21.5l-8.5-4.75v-9.5Z" /><path d="m10.6 8.8-.9 6.4M14.3 8.8l-.9 6.4M8.6 10.8h6.9M8.2 13.2h6.9" /></> : <><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" /><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8" /></>
-  return <li><svg viewBox="0 0 24 24" aria-hidden="true" className={logo ? 'is-logo' : 'is-line'}>{logo ? <path d={logo} /> : line}</svg>{name}</li>
+  return <li aria-hidden={hidden || undefined}><svg viewBox="0 0 24 24" aria-hidden="true" className={logo ? 'is-logo' : 'is-line'}>{logo ? <path d={logo} /> : line}</svg>{name}</li>
+}
+
+// Fila del Work Stack: carrusel infinito que frena suave (no se detiene) al acercar el mouse.
+function StackRow({ label, items, reverse }: { label: string; items: string[]; reverse: boolean }) {
+  const track = useRef<HTMLUListElement>(null)
+  const half = Array.from({ length: Math.ceil(8 / items.length) }, () => items).flat()
+  useEffect(() => {
+    const el = track.current
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const anim = el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-50%)' }], { duration: half.length * 2600, iterations: Infinity, direction: reverse ? 'reverse' : 'normal' })
+    let target = 1, frame = 0
+    const ease = () => {
+      anim.playbackRate += (target - anim.playbackRate) * 0.12
+      if (Math.abs(target - anim.playbackRate) < 0.01) { anim.playbackRate = target; frame = 0; return }
+      frame = requestAnimationFrame(ease)
+    }
+    const go = (to: number) => { target = to; if (!frame) frame = requestAnimationFrame(ease) }
+    const row = el.closest('article')
+    const slow = (e: PointerEvent) => { if (e.pointerType === 'mouse') go(0.25) }
+    const fast = (e: PointerEvent) => { if (e.pointerType === 'mouse') go(1) }
+    row?.addEventListener('pointerenter', slow); row?.addEventListener('pointerleave', fast)
+    return () => { cancelAnimationFrame(frame); row?.removeEventListener('pointerenter', slow); row?.removeEventListener('pointerleave', fast); anim.cancel() }
+  }, [half.length, reverse])
+  return <article><b>{label}</b><div className="stack-marquee"><ul ref={track} className="tech-list stack-track">{half.map((name, k) => <TechChip key={`a${k}`} name={name} />)}{half.map((name, k) => <TechChip key={`b${k}`} name={name} hidden />)}</ul></div></article>
 }
 
 // El resaltado de la barra es una sola pieza que se desliza hasta el botón marcado; si no hay ninguno, se desvanece.
@@ -658,7 +682,7 @@ function About({ text, projects, openProject }: { text: typeof copy.en; projects
     <div className="content-heading"><p className="kicker">{about.kicker}</p><h2>{about.lead}<br /><em>{about.accent}</em></h2><p>{about.body}</p></div>
     {/* El puesto actual vive en la trayectoria (sin repetirlo en un bloque aparte) y enlaza a los sistemas construidos allí. */}
     <section className="timeline about-timeline"><p className="detail-label">{about.timeline}</p>{about.experience.map((job, index) => <article key={job.period} className={index === 0 ? 'is-current' : ''}>{index === 0 ? <p className="about-now-label"><i /> {about.now} · {job.period}</p> : <small>{job.period}</small>}<h3>{job.title}{'place' in job && <span> · {job.place}</span>}</h3>{index === 0 ? <div className="about-now-systems"><p className="detail-label">{about.nowSystems}</p><div>{built.map(project => <button key={project.id} type="button" onClick={() => openProject(project)}>{project.title} <Icon name="arrow" /></button>)}</div></div> : <p>{job.body}</p>}</article>)}</section>
-    <section className="stack-block about-stack"><p className="detail-label">{about.stack}</p><div>{about.stackGroups.map(group => <article key={group.label}><b>{group.label}</b><ul className="tech-list">{group.items.split(' · ').map(name => <TechChip key={name} name={name} />)}</ul></article>)}</div></section>
+    <section className="stack-block about-stack"><p className="detail-label">{about.stack}</p><div>{about.stackGroups.map((group, i) => <StackRow key={group.label} label={group.label} items={group.items.split(' · ')} reverse={i % 2 === 1} />)}</div></section>
     {/* Certificaciones: un bloque discreto, después del stack, sin competir con los proyectos. */}
     <section ref={certsRef} className="stack-block about-certs"><p className="detail-label">{about.certsLabel}<span className="cert-count"> · {about.certs.length}</span></p><p className="cert-hint">{about.certHint}</p><ul>{about.certs.map(cert => <li key={cert.name}>{'image' in cert && cert.image ? <button type="button" className="cert-open" onPointerEnter={event => showPeek(event, cert.image!)} onPointerLeave={() => { if (!opening.current) hidePeek() }} onClick={event => { window.clearTimeout(peekTimer.current); window.clearTimeout(hideTimer.current); opening.current = true; setCert({ name: cert.name, issuer: cert.issuer, image: cert.image!, verify: 'verify' in cert ? cert.verify : undefined, issued: cert.issued ?? '', from: event.currentTarget, peek: peek && !peek.out && peek.image === cert.image ? { cx: peek.cx, cy: peek.cy, width: peek.width } : undefined }) }} aria-label={`${about.certView}: ${cert.name}`}><span className="cert-thumb" aria-hidden="true"><img src={cert.image} alt="" loading="lazy" decoding="async" /></span><span className="cert-info"><b>{cert.name}</b><span>{cert.issuer}</span>{'verify' in cert && cert.verify ? <span className="cert-chip is-verified"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" /></svg>{about.certVerifiable}</span> : <span className="cert-chip"><CertIcon />{about.certBadge}</span>}</span><em><CertIcon />{about.certView}</em></button> : <><b>{cert.name}</b><span>{cert.issuer}</span></>}</li>)}</ul></section>
     {peek && createPortal(<div className={`cert-peek${peek.out ? ' is-out' : ''}`} style={{ '--x': `${peek.cx - peek.width / 2}px`, '--y': `${peek.cy}px`, width: peek.width } as React.CSSProperties} aria-hidden="true"><img key={peek.image} src={peek.image} alt="" /></div>, document.body)}
