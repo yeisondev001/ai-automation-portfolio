@@ -515,8 +515,9 @@ function CertificateCard({ cert, labels, close, onReveal }: { cert: OpenCertific
     const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2)
     return `translate(${dx}px, ${dy}px) scale(${Math.max(a.width / b.width, 0.12)}) rotateX(55deg) rotateZ(-6deg)`
   }
-  // Si el certificado se asomó antes, la tarjeta arranca (y vuelve) desde ese mismo sitio, tamaño e inclinación: solo se ve el documento y de ahí se expande.
-  const FULL = 'inset(-200px round 22px)'
+  // Móvil y pantallas táctiles: sin vuelo ni inclinación 3D, solo un fundido corto con un pequeño ascenso.
+  const calm = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px), (hover: none)').matches
+  // Si el certificado se asomó antes, la tarjeta arranca (y vuelve) desde ese mismo sitio, tamaño e inclinación.
   const fromPeek = () => {
     const el = card.current, frame = el?.querySelector<HTMLElement>('.cert-frame'), p = cert.peek
     if (!el || !frame || !p) return null
@@ -525,24 +526,35 @@ function CertificateCard({ cert, labels, close, onReveal }: { cert: OpenCertific
     const ox = f.left + f.width / 2 - (b.left + b.width / 2), oy = f.top + f.height / 2 - (b.top + b.height / 2)
     const rx = ox * Math.cos(a) - oy * Math.sin(a), ry = ox * Math.sin(a) + oy * Math.cos(a)
     const dx = p.cx - (b.left + b.width / 2) - s * rx, dy = p.cy - (b.top + b.height / 2) - s * ry
-    return { transform: `translate(${dx}px, ${dy}px) scale(${s}) rotate(-3deg)`, clipPath: `inset(${f.top - b.top}px ${b.right - f.right}px ${b.bottom - f.bottom}px ${f.left - b.left}px round 12px)`, opacity: 1 }
+    return `translate(${dx}px, ${dy}px) scale(${s}) rotate(-3deg)`
+  }
+  // Solo se animan transform y opacity (los resuelve la tarjeta gráfica). El marco de la tarjeta vive en ::before;
+  // al abrir arranca invisible y se funde junto con los datos y el botón de cerrar, así al principio solo se ve el diploma.
+  const fadeChrome = (opening: boolean) => {
+    const el = card.current
+    if (!el) return
+    const frames = opening ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }]
+    const timing: KeyframeAnimationOptions = opening ? { duration: 420, delay: 200, easing: 'ease-out', fill: 'backwards' } : { duration: 180, easing: 'ease-in', fill: 'forwards' }
+    el.animate(frames, { ...timing, pseudoElement: '::before' })
+    el.querySelectorAll<HTMLElement>('.cert-meta, .cert-close').forEach(node => node.animate(frames, timing))
   }
   useEffect(() => {
     const el = card.current
     let cancelled = false
     document.body.classList.add('cert-lock')
     el?.querySelector<HTMLElement>('.cert-close')?.focus({ preventScroll: true })
-    backdrop.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 150 : 380, easing: 'ease-out', fill: 'both' })
+    backdrop.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 150 : calm ? 220 : 320, easing: 'ease-out', fill: 'both' })
     // Espera a que la imagen esté decodificada (máximo 400 ms) para que la tarjeta nunca llegue vacía.
     const img = el?.querySelector('img')
     const ready = img ? Promise.race([img.decode().catch(() => {}), new Promise(done => window.setTimeout(done, 400))]) : Promise.resolve()
     void ready.then(() => {
       if (!el || closing.current || cancelled) return
       if (reduced) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'both' }); onReveal(); return }
+      if (calm) { el.animate([{ opacity: 0, transform: 'translateY(18px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }); onReveal(); return }
       const start = fromPeek()
       if (start) {
-        el.animate([start, { transform: 'none', clipPath: FULL, opacity: 1 }], { duration: 640, easing: 'cubic-bezier(.2,.85,.25,1)', fill: 'both' })
-        el.querySelector<HTMLElement>('.cert-meta')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 240, easing: 'ease-out', fill: 'backwards' })
+        el.animate([{ transform: start, opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' })
+        fadeChrome(true)
         onReveal()
         return
       }
@@ -558,11 +570,12 @@ function CertificateCard({ cert, labels, close, onReveal }: { cert: OpenCertific
     if (closing.current) return
     closing.current = true
     const el = card.current
-    backdrop.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 120 : 420, easing: 'ease-in', fill: 'both' })
+    backdrop.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 120 : calm ? 200 : 360, easing: 'ease-in', fill: 'both' })
     const done = () => { close(); cert.from.focus({ preventScroll: true }) }
     if (!el || reduced) { window.setTimeout(done, 120); return }
+    if (calm) { el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(14px) scale(.97)' }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'both' }).onfinish = done; return }
     const back = fromPeek()
-    if (back) { el.animate([{ transform: 'none', clipPath: FULL, opacity: 1 }, back], { duration: 440, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'both' }).onfinish = done; return }
+    if (back) { fadeChrome(false); el.animate([{ transform: 'none', opacity: 1 }, { transform: back, opacity: 1 }], { duration: 400, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).onfinish = done; return }
     el.animate([{ transform: 'none', opacity: 1 }, { transform: fromChip(), opacity: 0 }], { duration: 440, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'both' }).onfinish = done
   }
   // En un portal sobre <body>: así ninguna animación de la página padre desplaza la capa fija.
@@ -585,11 +598,21 @@ function About({ text, projects, openProject }: { text: typeof copy.en; projects
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [cert, setCert] = useState<OpenCertificate | null>(null)
   // Vista previa al pasar el mouse (solo escritorio): el certificado se asoma sobre la tarjeta, ampliado y un poco torcido.
-  // Al pulsar, el certificado grande arranca desde esa misma posición, tamaño e inclinación.
-  const [peek, setPeek] = useState<{ image: string; cx: number; cy: number; width: number } | null>(null)
+  // Es un único elemento que se desliza de una tarjeta a otra. Al pulsar, el certificado grande arranca desde esa misma posición, tamaño e inclinación.
+  const [peek, setPeek] = useState<{ image: string; cx: number; cy: number; width: number; out?: boolean } | null>(null)
   const peekTimer = useRef(0)
+  const hideTimer = useRef(0)
   const opening = useRef(false)
-  const hidePeek = () => { window.clearTimeout(peekTimer.current); setPeek(null) }
+  const hidePeek = (now = false) => {
+    window.clearTimeout(peekTimer.current)
+    window.clearTimeout(hideTimer.current)
+    if (now) { setPeek(null); return }
+    // Margen de 70 ms: si el mouse pasa a otra tarjeta, la vista previa se desliza hasta ella en vez de desaparecer y volver a salir.
+    hideTimer.current = window.setTimeout(() => {
+      setPeek(current => current && { ...current, out: true })
+      hideTimer.current = window.setTimeout(() => setPeek(null), 200)
+    }, 70)
+  }
   const showPeek = (event: React.PointerEvent<HTMLElement>, image: string) => {
     if (opening.current || event.pointerType !== 'mouse' || !window.matchMedia('(min-width: 701px)').matches) return
     const card = event.currentTarget.getBoundingClientRect()
@@ -600,7 +623,10 @@ function About({ text, projects, openProject }: { text: typeof copy.en; projects
     const cx = Math.min(Math.max(card.left + card.width / 2, 16 + width / 2), window.innerWidth - 16 - width / 2)
     const cy = Math.min(Math.max(card.top + card.height / 2 - 6, 96 + half), window.innerHeight - 16 - half)
     window.clearTimeout(peekTimer.current)
-    peekTimer.current = window.setTimeout(() => setPeek({ image, cx, cy, width }), 110)
+    window.clearTimeout(hideTimer.current)
+    const next = { image, cx, cy, width }
+    if (peek) setPeek(next)
+    else peekTimer.current = window.setTimeout(() => setPeek(next), 90)
   }
   useEffect(() => {
     if (!peek) return
@@ -634,9 +660,9 @@ function About({ text, projects, openProject }: { text: typeof copy.en; projects
     <section className="timeline about-timeline"><p className="detail-label">{about.timeline}</p>{about.experience.map((job, index) => <article key={job.period} className={index === 0 ? 'is-current' : ''}>{index === 0 ? <p className="about-now-label"><i /> {about.now} · {job.period}</p> : <small>{job.period}</small>}<h3>{job.title}{'place' in job && <span> · {job.place}</span>}</h3>{index === 0 ? <div className="about-now-systems"><p className="detail-label">{about.nowSystems}</p><div>{built.map(project => <button key={project.id} type="button" onClick={() => openProject(project)}>{project.title} <Icon name="arrow" /></button>)}</div></div> : <p>{job.body}</p>}</article>)}</section>
     <section className="stack-block about-stack"><p className="detail-label">{about.stack}</p><div>{about.stackGroups.map(group => <article key={group.label}><b>{group.label}</b><ul className="tech-list">{group.items.split(' · ').map(name => <TechChip key={name} name={name} />)}</ul></article>)}</div></section>
     {/* Certificaciones: un bloque discreto, después del stack, sin competir con los proyectos. */}
-    <section ref={certsRef} className="stack-block about-certs"><p className="detail-label">{about.certsLabel}<span className="cert-count"> · {about.certs.length}</span></p><p className="cert-hint">{about.certHint}</p><ul>{about.certs.map(cert => <li key={cert.name}>{'image' in cert && cert.image ? <button type="button" className="cert-open" onPointerEnter={event => showPeek(event, cert.image!)} onPointerLeave={() => { if (!opening.current) hidePeek() }} onClick={event => { window.clearTimeout(peekTimer.current); opening.current = true; setCert({ name: cert.name, issuer: cert.issuer, image: cert.image!, verify: 'verify' in cert ? cert.verify : undefined, issued: cert.issued ?? '', from: event.currentTarget, peek: peek && peek.image === cert.image ? { cx: peek.cx, cy: peek.cy, width: peek.width } : undefined }) }} aria-label={`${about.certView}: ${cert.name}`}><span className="cert-thumb" aria-hidden="true"><img src={cert.image} alt="" loading="lazy" decoding="async" /></span><span className="cert-info"><b>{cert.name}</b><span>{cert.issuer}</span>{'verify' in cert && cert.verify ? <span className="cert-chip is-verified"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" /></svg>{about.certVerifiable}</span> : <span className="cert-chip"><CertIcon />{about.certBadge}</span>}</span><em><CertIcon />{about.certView}</em></button> : <><b>{cert.name}</b><span>{cert.issuer}</span></>}</li>)}</ul></section>
-    {peek && createPortal(<div className="cert-peek" style={{ top: peek.cy, left: peek.cx - peek.width / 2, width: peek.width }} aria-hidden="true"><img src={peek.image} alt="" /></div>, document.body)}
-    {cert && <CertificateCard cert={cert} labels={about} close={() => { opening.current = false; hidePeek(); setCert(null) }} onReveal={hidePeek} />}
+    <section ref={certsRef} className="stack-block about-certs"><p className="detail-label">{about.certsLabel}<span className="cert-count"> · {about.certs.length}</span></p><p className="cert-hint">{about.certHint}</p><ul>{about.certs.map(cert => <li key={cert.name}>{'image' in cert && cert.image ? <button type="button" className="cert-open" onPointerEnter={event => showPeek(event, cert.image!)} onPointerLeave={() => { if (!opening.current) hidePeek() }} onClick={event => { window.clearTimeout(peekTimer.current); window.clearTimeout(hideTimer.current); opening.current = true; setCert({ name: cert.name, issuer: cert.issuer, image: cert.image!, verify: 'verify' in cert ? cert.verify : undefined, issued: cert.issued ?? '', from: event.currentTarget, peek: peek && !peek.out && peek.image === cert.image ? { cx: peek.cx, cy: peek.cy, width: peek.width } : undefined }) }} aria-label={`${about.certView}: ${cert.name}`}><span className="cert-thumb" aria-hidden="true"><img src={cert.image} alt="" loading="lazy" decoding="async" /></span><span className="cert-info"><b>{cert.name}</b><span>{cert.issuer}</span>{'verify' in cert && cert.verify ? <span className="cert-chip is-verified"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" /></svg>{about.certVerifiable}</span> : <span className="cert-chip"><CertIcon />{about.certBadge}</span>}</span><em><CertIcon />{about.certView}</em></button> : <><b>{cert.name}</b><span>{cert.issuer}</span></>}</li>)}</ul></section>
+    {peek && createPortal(<div className={`cert-peek${peek.out ? ' is-out' : ''}`} style={{ '--x': `${peek.cx - peek.width / 2}px`, '--y': `${peek.cy}px`, width: peek.width } as React.CSSProperties} aria-hidden="true"><img key={peek.image} src={peek.image} alt="" /></div>, document.body)}
+    {cert && <CertificateCard cert={cert} labels={about} close={() => { opening.current = false; hidePeek(true); setCert(null) }} onReveal={() => hidePeek(true)} />}
     <div className="contact-card about-actions" id="contacto"><div><p className="kicker">{about.contact}</p><h3>{about.contactTitle}</h3></div><div className="about-actions-buttons"><a className="is-primary" href={waLink} target="_blank" rel="noreferrer"><Icon name="whatsapp" /> {about.whatsapp}</a><a href="mailto:yeisonrojas03@gmail.com"><Icon name="mail" /> {about.contactAction}</a><button type="button" onClick={copyEmail} aria-live="polite"><Icon name="link" /> {copyState === 'copied' ? about.copied : copyState === 'failed' ? contactEmail : about.copyEmail}</button><a href={text.cv.href} download={text.cv.file}><Icon name="download" /> {about.cv}</a><a href="https://www.linkedin.com/in/yeison-rojas-henriquez/" target="_blank" rel="noreferrer"><Icon name="link" /> LinkedIn</a></div></div>
   </section>
 }
