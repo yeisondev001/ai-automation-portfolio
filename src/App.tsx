@@ -107,7 +107,7 @@ function localizeProject(project: Project, language: Language): Project {
   }
 }
 
-function Icon({ name }: { name: 'home' | 'folder' | 'user' | 'arrow' | 'mail' | 'close' | 'github' | 'linkedin' | 'link' | 'spark' | 'download' | 'apple' | 'play' }) {
+function Icon({ name }: { name: 'home' | 'folder' | 'user' | 'arrow' | 'mail' | 'close' | 'github' | 'linkedin' | 'link' | 'spark' | 'download' | 'apple' | 'play' | 'whatsapp' }) {
   const props = { viewBox: '0 0 24 24', 'aria-hidden': true }
   if (name === 'home') return <svg {...props}><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10Z" /></svg>
   if (name === 'folder') return <svg {...props}><path d="M3.5 6.5h6l1.8 2H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V8a1.5 1.5 0 0 1 1-1.5Z" /></svg>
@@ -119,6 +119,7 @@ function Icon({ name }: { name: 'home' | 'folder' | 'user' | 'arrow' | 'mail' | 
   if (name === 'link') return <svg {...props}><path d="M10 14a4.5 4.5 0 0 0 6.4.1l2.1-2.1a4.5 4.5 0 0 0-6.4-6.4L11 6.7" /><path d="M14 10a4.5 4.5 0 0 0-6.4-.1l-2.1 2.1a4.5 4.5 0 0 0 6.4 6.4l1.1-1.1" /></svg>
   if (name === 'spark') return <svg {...props}><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z" /></svg>
   if (name === 'download') return <svg {...props}><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 20h16" /></svg>
+  if (name === 'whatsapp') return <svg viewBox="0 0 24 24" aria-hidden="true" style={{ fill: 'currentColor', stroke: 'none' }}><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.95L2 22l5.2-1.5A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.08.9.92-3-.2-.31A8.2 8.2 0 1 1 12.04 20.1Zm4.5-6.13c-.25-.12-1.46-.72-1.69-.8-.22-.08-.39-.12-.55.12-.16.25-.63.8-.78.96-.14.17-.29.18-.53.06a6.7 6.7 0 0 1-3.3-2.88c-.25-.43.25-.4.71-1.32.08-.16.04-.3-.02-.42-.06-.12-.55-1.32-.75-1.8-.2-.47-.4-.4-.55-.41h-.47c-.16 0-.43.06-.65.3-.22.25-.85.83-.85 2.03s.87 2.36 1 2.52c.12.16 1.7 2.6 4.12 3.65 1.5.65 2.1.7 2.86.59.46-.07 1.46-.6 1.66-1.18.2-.58.2-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z" /></svg>
   if (name === 'apple') return <svg viewBox="0 0 384 512" aria-hidden="true" style={{ fill: 'currentColor', stroke: 'none' }}><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5c0 26.2 4.8 53.3 14.4 80.5 12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.7-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.6-89-61.6-91.2zM260.2 104.5c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" /></svg>
   if (name === 'play') return <svg viewBox="0 0 512 512" aria-hidden="true" style={{ fill: 'currentColor', stroke: 'none' }}><path d="M325.3 234.3 104.6 13l280.8 161.2-60.1 60.1zM47 0C34 6.8 25.3 19.8 25.3 35.3v441.3c0 15.5 8.7 28.5 21.7 35.3l256.4-256L47 0zm425.6 225.6-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18.1-14.3 18.1-46.5-1.2-60.8zM104.6 499l280.8-161.2-60.1-60.1L104.6 499z" /></svg>
   return <span aria-hidden="true">→</span>
@@ -383,6 +384,7 @@ function App() {
   ]
   const tabBarRef = useSlide(tabs.findIndex(tab => tab.active), tabs.map(tab => tab.label).join())
   return <main className={`portfolio scene-${view}`}>
+    <a className="wa-float" href={`https://wa.me/18298019374?text=${encodeURIComponent(text.about.whatsappText)}`} target="_blank" rel="noreferrer" aria-label={text.about.whatsapp}><Icon name="whatsapp" /></a>
     {/* Primer elemento al usar Tab: salta el menú y lleva el foco al contenido sin tocar la URL. */}
     <a className="skip-link" href="#contenido" onClick={event => { event.preventDefault(); document.getElementById('contenido')?.focus() }}>{text.header.skip}</a>
     <div className="scene-stage"><ScenePhoto name="entry" desktop={entryDesktop} active={scene === 'home'} /><ScenePhoto name="projects" desktop={automationDesktop} active={scene === 'projects'} /><ScenePhoto name="archive" desktop={archiveDesktop} active={scene === 'archive'} /><ScenePhoto name="about" desktop={aboutDesktop} active={scene === 'about'} /><div className="ambient-light amber-light" /><div className="ambient-light blue-light" /><div className="film-grain" /></div>
@@ -572,6 +574,7 @@ function About({ text, projects, openProject }: { text: typeof copy.en; projects
     observer.observe(el)
     return () => observer.disconnect()
   }, [about.certs])
+  const waLink = `https://wa.me/18298019374?text=${encodeURIComponent(about.whatsappText)}`
   const copyEmail = async () => {
     try { await navigator.clipboard.writeText(contactEmail); setCopyState('copied') } catch { setCopyState('failed') }
     window.setTimeout(() => setCopyState('idle'), 2400)
@@ -584,7 +587,7 @@ function About({ text, projects, openProject }: { text: typeof copy.en; projects
     {/* Certificaciones: un bloque discreto, después del stack, sin competir con los proyectos. */}
     <section ref={certsRef} className="stack-block about-certs"><p className="detail-label">{about.certsLabel}</p><ul>{about.certs.map(cert => <li key={cert.name}>{'image' in cert && cert.image ? <button type="button" className="cert-open" onClick={event => setCert({ name: cert.name, issuer: cert.issuer, image: cert.image!, verify: 'verify' in cert ? cert.verify : undefined, issued: cert.issued ?? '', from: event.currentTarget })} aria-label={`${about.certView}: ${cert.name}`}><b>{cert.name}</b><span>{cert.issuer}</span><em>{about.certView} <Icon name="arrow" /></em></button> : <><b>{cert.name}</b><span>{cert.issuer}</span></>}</li>)}</ul></section>
     {cert && <CertificateCard cert={cert} labels={about} close={() => setCert(null)} />}
-    <div className="contact-card about-actions" id="contacto"><div><p className="kicker">{about.contact}</p><h3>{about.contactTitle}</h3></div><div className="about-actions-buttons"><a className="is-primary" href="mailto:yeisonrojas03@gmail.com"><Icon name="mail" /> {about.contactAction}</a><button type="button" onClick={copyEmail} aria-live="polite"><Icon name="link" /> {copyState === 'copied' ? about.copied : copyState === 'failed' ? contactEmail : about.copyEmail}</button><a href={text.cv.href} download={text.cv.file}><Icon name="download" /> {about.cv}</a><a href="https://www.linkedin.com/in/yeison-rojas-henriquez/" target="_blank" rel="noreferrer"><Icon name="link" /> LinkedIn</a></div></div>
+    <div className="contact-card about-actions" id="contacto"><div><p className="kicker">{about.contact}</p><h3>{about.contactTitle}</h3></div><div className="about-actions-buttons"><a className="is-primary" href={waLink} target="_blank" rel="noreferrer"><Icon name="whatsapp" /> {about.whatsapp}</a><a href="mailto:yeisonrojas03@gmail.com"><Icon name="mail" /> {about.contactAction}</a><button type="button" onClick={copyEmail} aria-live="polite"><Icon name="link" /> {copyState === 'copied' ? about.copied : copyState === 'failed' ? contactEmail : about.copyEmail}</button><a href={text.cv.href} download={text.cv.file}><Icon name="download" /> {about.cv}</a><a href="https://www.linkedin.com/in/yeison-rojas-henriquez/" target="_blank" rel="noreferrer"><Icon name="link" /> LinkedIn</a></div></div>
   </section>
 }
 function ProjectDialog({ project, close, text }: { project: Project; close: () => void; text: typeof copy.en }) {

@@ -96,3 +96,12 @@ body.cert-lock{overflow:hidden}
   .cert-meta a{justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.cert-shine{animation:none;display:none}}
+
+/* WhatsApp: botón verde en el contacto y burbuja flotante solo en el móvil. */
+.contact-card .about-actions-buttons a.is-primary svg{width:17px;height:17px}
+.wa-float{display:none}
+@media(max-width:700px){
+  .wa-float{position:fixed;left:16px;bottom:104px;z-index:60;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#fff;background:#25d366;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .wa-float svg{width:28px;height:28px}
+  .wa-float:focus-visible{outline:2px solid #fff;outline-offset:3px}
+}
