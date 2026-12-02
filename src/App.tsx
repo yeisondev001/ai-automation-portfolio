@@ -560,6 +560,29 @@ function About({ text, projects, openProject }: { text: typeof copy.en; projects
   // "Escríbeme" abre el programa de correo, que muchos equipos no tienen configurado; copiar el correo siempre funciona.
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [cert, setCert] = useState<OpenCertificate | null>(null)
+  // Vista previa al pasar el mouse (solo escritorio): el certificado se amplía a un lado del panel, sobre la foto, sin tapar otras tarjetas.
+  const [peek, setPeek] = useState<{ image: string; top: number; left: number; width: number } | null>(null)
+  const peekTimer = useRef(0)
+  const hidePeek = () => { window.clearTimeout(peekTimer.current); setPeek(null) }
+  const showPeek = (event: React.PointerEvent<HTMLElement>, image: string) => {
+    if (event.pointerType !== 'mouse' || !window.matchMedia('(min-width: 701px)').matches) return
+    const card = event.currentTarget.getBoundingClientRect()
+    const panel = event.currentTarget.closest('.about-view')?.getBoundingClientRect()
+    if (!panel) return
+    const left = panel.right + 28
+    const width = Math.min(440, window.innerWidth - left - 28)
+    if (width < 280) return
+    const half = width / 1.25 / 2
+    const top = Math.min(Math.max(card.top + card.height / 2, 96 + half), window.innerHeight - 24 - half)
+    window.clearTimeout(peekTimer.current)
+    peekTimer.current = window.setTimeout(() => setPeek({ image, top, left, width }), 130)
+  }
+  useEffect(() => {
+    if (!peek) return
+    const hide = () => setPeek(null)
+    window.addEventListener('scroll', hide, { passive: true })
+    return () => window.removeEventListener('scroll', hide)
+  }, [peek])
   // Las imágenes de los certificados se descargan cuando la lista se acerca a la pantalla,
   // así la tarjeta ya las tiene listas al abrirse en vez de esperar la descarga.
   const certsRef = useRef<HTMLElement>(null)
@@ -585,7 +608,8 @@ function About({ text, projects, openProject }: { text: typeof copy.en; projects
     <section className="timeline about-timeline"><p className="detail-label">{about.timeline}</p>{about.experience.map((job, index) => <article key={job.period} className={index === 0 ? 'is-current' : ''}>{index === 0 ? <p className="about-now-label"><i /> {about.now} · {job.period}</p> : <small>{job.period}</small>}<h3>{job.title}{'place' in job && <span> · {job.place}</span>}</h3>{index === 0 ? <div className="about-now-systems"><p className="detail-label">{about.nowSystems}</p><div>{built.map(project => <button key={project.id} type="button" onClick={() => openProject(project)}>{project.title} <Icon name="arrow" /></button>)}</div></div> : <p>{job.body}</p>}</article>)}</section>
     <section className="stack-block about-stack"><p className="detail-label">{about.stack}</p><div>{about.stackGroups.map(group => <article key={group.label}><b>{group.label}</b><ul className="tech-list">{group.items.split(' · ').map(name => <TechChip key={name} name={name} />)}</ul></article>)}</div></section>
     {/* Certificaciones: un bloque discreto, después del stack, sin competir con los proyectos. */}
-    <section ref={certsRef} className="stack-block about-certs"><p className="detail-label">{about.certsLabel}<span className="cert-count"> · {about.certs.length}</span></p><p className="cert-hint">{about.certHint}</p><ul>{about.certs.map(cert => <li key={cert.name}>{'image' in cert && cert.image ? <button type="button" className="cert-open" onClick={event => setCert({ name: cert.name, issuer: cert.issuer, image: cert.image!, verify: 'verify' in cert ? cert.verify : undefined, issued: cert.issued ?? '', from: event.currentTarget })} aria-label={`${about.certView}: ${cert.name}`}><span className="cert-thumb" aria-hidden="true"><img src={cert.image} alt="" loading="lazy" decoding="async" /></span><span className="cert-info"><b>{cert.name}</b><span>{cert.issuer}</span>{'verify' in cert && cert.verify ? <span className="cert-chip is-verified"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" /></svg>{about.certVerifiable}</span> : <span className="cert-chip"><CertIcon />{about.certBadge}</span>}</span><em><CertIcon />{about.certView}</em></button> : <><b>{cert.name}</b><span>{cert.issuer}</span></>}</li>)}</ul></section>
+    <section ref={certsRef} className="stack-block about-certs"><p className="detail-label">{about.certsLabel}<span className="cert-count"> · {about.certs.length}</span></p><p className="cert-hint">{about.certHint}</p><ul>{about.certs.map(cert => <li key={cert.name}>{'image' in cert && cert.image ? <button type="button" className="cert-open" onPointerEnter={event => showPeek(event, cert.image!)} onPointerLeave={hidePeek} onClick={event => { hidePeek(); setCert({ name: cert.name, issuer: cert.issuer, image: cert.image!, verify: 'verify' in cert ? cert.verify : undefined, issued: cert.issued ?? '', from: event.currentTarget }) }} aria-label={`${about.certView}: ${cert.name}`}><span className="cert-thumb" aria-hidden="true"><img src={cert.image} alt="" loading="lazy" decoding="async" /></span><span className="cert-info"><b>{cert.name}</b><span>{cert.issuer}</span>{'verify' in cert && cert.verify ? <span className="cert-chip is-verified"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" /></svg>{about.certVerifiable}</span> : <span className="cert-chip"><CertIcon />{about.certBadge}</span>}</span><em><CertIcon />{about.certView}</em></button> : <><b>{cert.name}</b><span>{cert.issuer}</span></>}</li>)}</ul></section>
+    {peek && !cert && createPortal(<div className="cert-peek" style={{ top: peek.top, left: peek.left, width: peek.width }} aria-hidden="true"><img src={peek.image} alt="" /></div>, document.body)}
     {cert && <CertificateCard cert={cert} labels={about} close={() => setCert(null)} />}
     <div className="contact-card about-actions" id="contacto"><div><p className="kicker">{about.contact}</p><h3>{about.contactTitle}</h3></div><div className="about-actions-buttons"><a className="is-primary" href="mailto:yeisonrojas03@gmail.com"><Icon name="mail" /> {about.contactAction}</a><button type="button" onClick={copyEmail} aria-live="polite"><Icon name="link" /> {copyState === 'copied' ? about.copied : copyState === 'failed' ? contactEmail : about.copyEmail}</button><a href={text.cv.href} download={text.cv.file}><Icon name="download" /> {about.cv}</a><a href="https://www.linkedin.com/in/yeison-rojas-henriquez/" target="_blank" rel="noreferrer"><Icon name="link" /> LinkedIn</a></div></div>
   </section>
