@@ -384,7 +384,6 @@ function App() {
   ]
   const tabBarRef = useSlide(tabs.findIndex(tab => tab.active), tabs.map(tab => tab.label).join())
   return <main className={`portfolio scene-${view}`}>
-    <a className="wa-float" href={`https://wa.me/18298019374?text=${encodeURIComponent(text.about.whatsappText)}`} target="_blank" rel="noreferrer" aria-label={text.about.whatsapp}><Icon name="whatsapp" /></a>
     {/* Primer elemento al usar Tab: salta el menú y lleva el foco al contenido sin tocar la URL. */}
     <a className="skip-link" href="#contenido" onClick={event => { event.preventDefault(); document.getElementById('contenido')?.focus() }}>{text.header.skip}</a>
     <div className="scene-stage"><ScenePhoto name="entry" desktop={entryDesktop} active={scene === 'home'} /><ScenePhoto name="projects" desktop={automationDesktop} active={scene === 'projects'} /><ScenePhoto name="archive" desktop={archiveDesktop} active={scene === 'archive'} /><ScenePhoto name="about" desktop={aboutDesktop} active={scene === 'about'} /><div className="ambient-light amber-light" /><div className="ambient-light blue-light" /><div className="film-grain" /></div>
