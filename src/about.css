@@ -121,3 +121,7 @@ body.cert-lock{overflow:hidden}
 @keyframes cert-peek-in{from{opacity:0;transform:translateY(-46%) rotate(0deg) scale(.95)}to{opacity:1;transform:translateY(-50%) rotate(2.2deg) scale(1)}}
 @media(max-width:700px),(hover:none){.cert-peek{display:none}}
 @media(prefers-reduced-motion:reduce){.cert-peek{animation:none}}
+
+/* WhatsApp: botón verde en el contacto y burbuja flotante solo en el móvil. */
+.contact-card .about-actions-buttons a.is-primary svg{width:17px;height:17px}
+
